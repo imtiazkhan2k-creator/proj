@@ -1,0 +1,63 @@
+.landing {
+    background: linear-gradient(120deg, #eaf6fb 0%, #b3cde0 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+.landing h1.title {
+    color: #217dbb;
+    font-size: 2.7em;
+    margin-bottom: 18px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 8px rgba(52,152,219,0.10);
+}
+.landing img {
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(44,62,80,0.12);
+    margin-bottom: 18px;
+    transition: transform 0.2s;
+}
+.landing img:hover {
+    transform: scale(1.04);
+}
+.landing canvas#landingCanvas {
+    width: 320px;
+    height: 160px;
+    max-width: 80vw;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(234,246,255,0.9), rgba(243,249,255,0.6));
+    box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+    margin: 12px 0;
+}
+
+    /* Satellite launch small vertical canvas on landing page */
+    #satCanvas {
+        width: 120px;
+        height: 240px;
+        display: block;
+        margin: 12px auto 18px auto;
+        border-radius: 10px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.14);
+        background: linear-gradient(180deg, #001f3f 0%, #87CEEB 100%);
+    }
+.landing p {
+    color: #2c3e50;
+    font-size: 1.18em;
+    margin-bottom: 24px;
+    text-align: center;
+}
+.landing .btn {
+    background: linear-gradient(90deg, #217dbb 0%, #74ebd5 100%);
+    font-size: 1.2em;
+    padding: 16px 40px;
+    border-radius: 10px;
+    box-shadow: 0 2px 12px rgba(52,152,219,0.10);
+    margin-bottom: 32px;
+}
+.landing .btn:hover {
+    background: linear-gradient(90deg, #3498db 0%, #74ebd5 100%);
+    transform: scale(1.05);
+}

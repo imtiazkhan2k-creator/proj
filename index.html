@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projectile Motion Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 30px 20px;
+        }
+        
+        .container {
+            max-width: 950px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 35px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        #canvas {
+            border: 3px solid #3498db;
+            display: block;
+            margin: 25px auto;
+            border-radius: 15px;
+            background: linear-gradient(to bottom, #e3f2fd 0%, #f5f5f5 100%);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        .controls {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 25px;
+            border-radius: 15px;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .input-row {
+            display: flex;
+            align-items: center;
+            margin: 15px 0;
+        }
+        
+        label {
+            display: inline-block;
+            width: 180px;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 1.05em;
+        }
+        
+        input {
+            padding: 10px 15px;
+            width: 120px;
+            border: 2px solid #cbd5e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 14px 25px;
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        #launchBtn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        #launchBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        #launchBtn:active {
+            transform: translateY(0);
+        }
+        
+        #clearBtn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        #clearBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4);
+        }
+        
+        #clearBtn:active {
+            transform: translateY(0);
+        }
+        
+        .output {
+            margin: 20px 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            border-radius: 15px;
+            border-left: 5px solid #667eea;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .output p {
+            margin: 10px 0;
+            font-size: 1.05em;
+            color: #2c3e50;
+        }
+        
+        .output strong {
+            display: inline-block;
+            min-width: 160px;
+            color: #1a202c;
+        }
+        
+        .output span {
+            color: #667eea;
+            font-weight: 700;
+            font-size: 1.15em;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.6em;
+            }
+            
+            .input-row {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            label {
+                width: 100%;
+                margin-bottom: 5px;
+            }
+            
+            input {
+                width: 100%;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            margin: 10px 0;
+            background: linear-gradient(135deg, #6dd5ed 0%, #2193b0 100%);
+            color: white;
+            text-align: center;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(105, 158, 255, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        #legend {
+            background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(245,247,250,0.95) 100%);
+            border-radius: 12px;
+            padding: 14px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+            margin-top: 18px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.9);
+            border: 1px solid rgba(0,0,0,0.04);
+        }
+        .legend-swatch {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Projectile Motion Simulator</h1>
+        
+        <div class="controls">
+            <div class="input-row">
+                <label>Initial Velocity (m/s):</label>
+                <input type="number" id="velocity" value="20" min="1" max="100" step="0.1">
+            </div>
+            <div class="input-row">
+                <label>Mass (kg):</label>
+                <input type="number" id="mass" value="1" min="0.01" max="1000" step="0.01">
+            </div>
+            <div class="input-row">
+                <label>Angle (degrees):</label>
+                <input type="number" id="angle" value="45" min="1" max="89" step="0.1">
+            </div>
+            <div class="button-group">
+                <button id="launchBtn">🚀 Launch Projectile</button>
+                <button id="clearBtn">🧹 Clear All</button>
+            </div>
+        </div>
+        
+        <canvas id="canvas" width="800" height="500"></canvas>
+        
+        <div class="output">
+            <p><strong>Horizontal Range:</strong> <span id="outputRange">-</span> m</p>
+            <p><strong>Maximum Height:</strong> <span id="outputHeight">-</span> m</p>
+            <p><strong>Time of Flight:</strong> <span id="outputTime">-</span> s</p>
+            <p><strong>Mass:</strong> <span id="outputMass">-</span> kg</p>
+            <p><strong>Kinetic Energy:</strong> <span id="outputKE">-</span> J</p>
+            <p><strong>Momentum:</strong> <span id="outputMomentum">-</span> kg·m/s</p>
+        </div>
+
+        <div style="width:100%;text-align:center;margin-top:32px;">
+            <a href="demo.html" class="btn animated">Back to Landing Page</a>
+        </div>
+        <div id="legend" style="margin-top:20px;padding:10px;max-width:950px;margin-left:auto;margin-right:auto;">
+            <h3 style="text-align:left;color:#2c3e50;margin-bottom:8px;">Saved Trajectories</h3>
+            <div id="legendList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const launchBtn = document.getElementById('launchBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const velocityInput = document.getElementById('velocity');
+        const angleInput = document.getElementById('angle');
+        const outputRange = document.getElementById('outputRange');
+        const outputHeight = document.getElementById('outputHeight');
+        const outputTime = document.getElementById('outputTime');
+    const massInput = document.getElementById('mass');
+    const outputMass = document.getElementById('outputMass');
+    const outputKE = document.getElementById('outputKE');
+    const outputMomentum = document.getElementById('outputMomentum');
+        
+        let animationId = null;
+        let projectiles = [];
+        let currentProjectile = null;
+        let maxRangeEver = 0;
+        let maxHeightEver = 0;
+        const legendList = document.getElementById('legendList');
+
+        function nextHue() {
+            // simple hue cycle based on number of projectiles
+            return (projectiles.length * 47) % 360; // spread hues
+        }
+
+        function toRadians(degrees) {
+            return degrees * Math.PI / 180;
+        }
+
+        function drawGrid() {
+            const startX = 50;
+            const endX = canvas.width - 50;
+            const groundY = canvas.height - 50;
+            const topY = 50;
+            
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.lineWidth = 1;
+            
+            // Vertical grid lines
+            for (let x = startX; x <= endX; x += 50) {
+                ctx.beginPath();
+                ctx.moveTo(x, topY);
+                ctx.lineTo(x, groundY);
+                ctx.stroke();
+            }
+            
+            // Horizontal grid lines
+            for (let y = topY; y <= groundY; y += 50) {
+                ctx.beginPath();
+                ctx.moveTo(startX, y);
+                ctx.lineTo(endX, y);
+                ctx.stroke();
+            }
+            
+            // Draw axes
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.lineWidth = 2;
+            
+            // Y-axis
+            ctx.beginPath();
+            ctx.moveTo(startX, topY);
+            ctx.lineTo(startX, groundY);
+            ctx.stroke();
+            
+            // X-axis (ground)
+            ctx.beginPath();
+            ctx.moveTo(startX, groundY);
+            ctx.lineTo(endX, groundY);
+            ctx.stroke();
+            
+            // Add scale labels
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            ctx.font = '10px Arial';
+            
+            // X-axis labels (range)
+            if (maxRangeEver > 0) {
+                const numLabelsX = 5;
+                for (let i = 0; i <= numLabelsX; i++) {
+                    const value = (maxRangeEver / numLabelsX) * i;
+                    const x = startX + ((endX - startX) / numLabelsX) * i;
+                    ctx.fillText(value.toFixed(0) + 'm', x - 10, groundY + 20);
+                }
+            }
+            
+            // Y-axis labels (height)
+            if (maxHeightEver > 0) {
+                const numLabelsY = 4;
+                for (let i = 0; i <= numLabelsY; i++) {
+                    const value = (maxHeightEver / numLabelsY) * i;
+                    const y = groundY - ((groundY - topY) / numLabelsY) * i;
+                    ctx.fillText(value.toFixed(0) + 'm', 10, y + 3);
+                }
+            }
+        }
+
+        function drawGround() {
+            ctx.strokeStyle = '#654321';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height - 50);
+            ctx.lineTo(canvas.width, canvas.height - 50);
+            ctx.stroke();
+        }
+
+        function drawTrajectory(points, color = 'rgba(100, 100, 255, 0.3)') {
+            if (points.length < 2) return;
+            
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) {
+                ctx.lineTo(points[i].x, points[i].y);
+            }
+            ctx.stroke();
+        }
+
+        function drawProjectile(x, y, color = '#ff0000') {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(x, y, 8, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            // Add a glow effect
+            ctx.strokeStyle = 'rgba(255, 100, 0, 0.5)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(x, y, 12, 0, 2 * Math.PI);
+            ctx.stroke();
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrid();
+            drawGround();
+            
+            // Draw previous trajectories
+            projectiles.forEach(proj => {
+                const hue = proj.hue || 200;
+                const color = `hsla(${hue},70%,50%,0.25)`;
+                drawTrajectory(proj.path, color);
+            });
+            
+            // Animate current projectile
+            if (currentProjectile && currentProjectile.currentStep < currentProjectile.path.length) {
+                const step = currentProjectile.currentStep;
+
+                // Draw full predicted path (faint dashed) so it stays visible during animation
+                if (currentProjectile.path && currentProjectile.path.length > 1) {
+                    ctx.save();
+                    ctx.setLineDash([6, 6]);
+                    const hue = currentProjectile.hue || 200;
+                    ctx.strokeStyle = `hsla(${hue},70%,50%,0.12)`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    const full = currentProjectile.path;
+                    ctx.moveTo(full[0].x, full[0].y);
+                    for (let k = 1; k < full.length; k++) ctx.lineTo(full[k].x, full[k].y);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Draw trajectory so far (solid brighter)
+                drawTrajectory(currentProjectile.path.slice(0, step + 1), 'rgba(0, 150, 255, 0.6)');
+
+                // Draw the moving projectile
+                const pos = currentProjectile.path[step];
+                drawProjectile(pos.x, pos.y, '#ff4444');
+
+                currentProjectile.currentStep++;
+                animationId = requestAnimationFrame(animate);
+            } else if (currentProjectile) {
+                // Animation finished, save it
+                projectiles.push(currentProjectile);
+                // update legend UI
+                updateLegend();
+                currentProjectile = null;
+            }
+        }
+
+        function launchProjectile() {
+            const v0 = parseFloat(velocityInput.value);
+            const angle = parseFloat(angleInput.value);
+            const mass = parseFloat(massInput.value);
+            
+            if (!(v0 > 0 && angle > 0 && angle < 90)) {
+                alert('Please enter valid values');
+                return;
+            }
+            
+            const g = 9.81;
+            const rad = toRadians(angle);
+            const v0x = v0 * Math.cos(rad);
+            const v0y = v0 * Math.sin(rad);
+            
+            const totalTime = (2 * v0y) / g;
+            const range = ((v0 * v0) * Math.sin(2 * rad)) / g;
+            const maxHeight = ((v0 * v0) * Math.pow(Math.sin(rad), 2)) / (2 * g);
+            
+            outputRange.textContent = range.toFixed(2);
+            outputHeight.textContent = maxHeight.toFixed(2);
+            outputTime.textContent = totalTime.toFixed(2);
+            // Show mass, KE and momentum. Note: without drag, mass doesn't affect trajectory.
+            outputMass.textContent = mass.toFixed(3);
+            const ke = 0.5 * mass * v0 * v0; // Joules
+            const momentum = mass * v0; // kg*m/s (magnitude)
+            outputKE.textContent = ke.toFixed(2);
+            outputMomentum.textContent = momentum.toFixed(2);
+            
+            // Update max values for scaling
+            if (range > maxRangeEver) maxRangeEver = range;
+            if (maxHeight > maxHeightEver) maxHeightEver = maxHeight;
+            
+            // Calculate path points with proper scaling based on actual physics
+            const path = [];
+            const startX = 50;
+            const groundY = canvas.height - 50;
+            const topY = 50;
+            
+            // Scale based on maximum values seen so far
+            const scaleX = (canvas.width - 100) / maxRangeEver;
+            const scaleY = (groundY - topY) / maxHeightEver;
+            
+            const steps = 100;
+            for (let i = 0; i <= steps; i++) {
+                const t = (totalTime / steps) * i;
+                const x = v0x * t;
+                const y = v0y * t - 0.5 * g * t * t;
+                
+                if (y < 0) break;
+                
+                const canvasX = startX + x * scaleX;
+                const canvasY = groundY - y * scaleY;
+                path.push({ x: canvasX, y: canvasY });
+            }
+            
+            // Add landing point
+            path.push({ x: startX + range * scaleX, y: groundY });
+            
+            // Cancel any existing animation
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            
+            // Redraw all previous projectiles with new scale
+            projectiles = projectiles.map(proj => {
+                const rescaledPath = proj.originalPoints.map(point => ({
+                    x: startX + point.x * scaleX,
+                    y: groundY - point.y * scaleY
+                }));
+                return {
+                    ...proj,
+                    path: rescaledPath
+                };
+            });
+            
+            // Store original physics values for rescaling
+            const originalPoints = [];
+            for (let i = 0; i <= steps; i++) {
+                const t = (totalTime / steps) * i;
+                const x = v0x * t;
+                const y = v0y * t - 0.5 * g * t * t;
+                if (y < 0) break;
+                originalPoints.push({ x, y });
+            }
+            originalPoints.push({ x: range, y: 0 });
+            
+            const hue = nextHue();
+            currentProjectile = {
+                path: path,
+                originalPoints: originalPoints,
+                currentStep: 0,
+                mass: mass,
+                v0: v0,
+                angle: angle,
+                range: range,
+                maxHeight: maxHeight,
+                ke: ke,
+                momentum: momentum,
+                hue: hue
+            };
+            
+            animate();
+        }
+
+        function clearAll() {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            projectiles = [];
+            currentProjectile = null;
+            maxRangeEver = 0;
+            maxHeightEver = 0;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrid();
+            drawGround();
+            outputRange.textContent = '-';
+            outputHeight.textContent = '-';
+            outputTime.textContent = '-';
+            // clear legend UI
+            legendList.innerHTML = '';
+            outputMass.textContent = '-';
+            outputKE.textContent = '-';
+            outputMomentum.textContent = '-';
+        }
+
+        launchBtn.addEventListener('click', launchProjectile);
+        clearBtn.addEventListener('click', clearAll);
+        
+        // Allow Enter key to launch
+        [velocityInput, angleInput].forEach(input => {
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') launchProjectile();
+            });
+        });
+
+        // Initial draw
+        drawGrid();
+        drawGround();
+
+        function updateLegend() {
+            // append last projectile
+            legendList.innerHTML = '';
+            projectiles.forEach((p, idx) => {
+                const item = document.createElement('div');
+                item.className = 'legend-item';
+                const swatch = document.createElement('div');
+                swatch.className = 'legend-swatch';
+                swatch.style.background = `hsl(${p.hue},70%,50%)`;
+                const meta = document.createElement('div');
+                meta.innerHTML = `<strong>#${idx+1}</strong> v=${p.v0} m/s, θ=${p.angle}°, m=${p.mass}kg, R=${p.range.toFixed(2)}m, H=${p.maxHeight.toFixed(2)}m, KE=${p.ke.toFixed(1)}J`;
+                item.appendChild(swatch);
+                item.appendChild(meta);
+                legendList.appendChild(item);
+            });
+        }
+    </script>
+</body>
+</html>

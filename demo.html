@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projectile Motion Landing</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container landing">
+        <h1 class="title">Welcome to Projectile Motion</h1>
+        <div style="display:flex;justify-content:center;align-items:center;flex-direction:column;">
+            <img src="Gemini_Generated_Image_n4q2arn4q2arn4q2.png" alt="Projectile Motion" style="max-width:400px;width:80vw;margin:12px auto;border-radius:12px;box-shadow:0 2px 12px rgba(44,62,80,0.10);">
+            <!-- Animated mini canvas illustrating projectile motion -->
+            <canvas id="landingCanvas" aria-label="Animated projectile" role="img"></canvas>
+            <!-- Slow satellite launch animation -->
+            <canvas id="satCanvas" aria-label="Satellite launch" role="img"></canvas>
+            <p style="max-width:600px;font-size:1.05em;color:#2c3e50;margin:12px 0 18px 0;text-align:center;">Explore the physics of projectile motion — the demo page contains a full interactive simulator. The small animation above illustrates a projectile path (no air drag).</p>
+            <a href="index.html" class="btn animated" style="margin-bottom:32px;">Go to Demonstration</a>
+        </div>
+    </div>
+    <script>
+    (function(){
+        const lc = document.getElementById('landingCanvas');
+        if (!lc) return;
+        const dpr = window.devicePixelRatio || 1;
+        const w = 320; const h = 160;
+        lc.width = w * dpr; lc.height = h * dpr;
+        lc.style.width = w + 'px'; lc.style.height = h + 'px';
+        const lctx = lc.getContext('2d');
+        lctx.scale(dpr, dpr);
+
+        const g = 9.81;
+        const v0 = 22; // m/s
+        const angle = 40; // degrees
+        const rad = angle * Math.PI / 180;
+        const v0x = v0 * Math.cos(rad);
+        const v0y = v0 * Math.sin(rad);
+        const totalTime = (2 * v0y) / g;
+
+        function drawFrame(tNorm) {
+            lctx.clearRect(0,0,w,h);
+            // ground
+            lctx.fillStyle = '#e6f6ff';
+            lctx.fillRect(0,0,w,h);
+            lctx.fillStyle = '#654321';
+            lctx.fillRect(0,h-20,w,4);
+
+            // path
+            lctx.strokeStyle = 'rgba(30,120,220,0.6)';
+            lctx.lineWidth = 2;
+            lctx.beginPath();
+            const startX = 10; const groundY = h-20; const topY = 10;
+            const maxRange = v0x * totalTime;
+            const scaleX = (w-40)/maxRange;
+            const scaleY = (groundY-topY)/( (v0y*v0y)/(2*g) );
+            for (let tt=0; tt<=1; tt += 0.02) {
+                const t = tt * totalTime;
+                const x = v0x * t;
+                const y = v0y * t - 0.5 * g * t * t;
+                const cx = startX + x * scaleX;
+                const cy = groundY - y * scaleY;
+                if (tt==0) lctx.moveTo(cx,cy); else lctx.lineTo(cx,cy);
+            }
+            lctx.stroke();
+
+            // moving ball
+            const curT = (tNorm % 1) * totalTime;
+            const x = v0x * curT;
+            const y = v0y * curT - 0.5 * g * curT * curT;
+            const bx = startX + x * scaleX;
+            const by = groundY - y * scaleY;
+            lctx.fillStyle = '#ff6b6b';
+            lctx.beginPath(); lctx.arc(bx,by,6,0,2*Math.PI); lctx.fill();
+        }
+
+        let start = performance.now();
+        function loop(now){
+            const elapsed = (now - start)/1000;
+            const cycle = (elapsed % (totalTime*0.15))/ (totalTime*0.15); // speed up cycle
+            drawFrame(cycle);
+            requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+    })();
+
+    // Satellite launch animation following projectile motion (slow loop)
+    (function(){
+        const sc = document.getElementById('satCanvas');
+        if (!sc) return;
+        const dpr = window.devicePixelRatio || 1;
+        const sw = 120, sh = 240;
+        sc.width = sw * dpr; sc.height = sh * dpr;
+        sc.style.width = sw + 'px'; sc.style.height = sh + 'px';
+        const sctx = sc.getContext('2d');
+        sctx.scale(dpr, dpr);
+
+        // Physics parameters (tweak for a nice on-canvas arc)
+        const g = 9.81; // m/s^2
+        const v0 = 40; // initial speed (m/s)
+        const angleDeg = 75; // lofted launch angle
+        const rad = angleDeg * Math.PI / 180;
+        const v0x = v0 * Math.cos(rad);
+        const v0y = v0 * Math.sin(rad);
+        const totalTime = (2 * v0y) / g;
+
+        // Precompute physics points so we can draw predicted path and scale to canvas
+        const steps = 120;
+        const phys = [];
+        let maxX = 0, maxY = 0;
+        for (let i = 0; i <= steps; i++) {
+            const t = (totalTime / steps) * i;
+            const x = v0x * t;
+            const y = v0y * t - 0.5 * g * t * t;
+            if (y < 0) break;
+            phys.push({ x, y });
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+        }
+
+        const pad = 8;
+        const groundY = sh - 12;
+        const topY = 12;
+        const scaleX = (sw - pad * 2) / (maxX || 1);
+        const scaleY = (groundY - topY) / (maxY || 1);
+
+        // convert physics to canvas coordinates
+        const canvasPath = phys.map(p => ({
+            x: pad + p.x * scaleX,
+            y: groundY - p.y * scaleY
+        }));
+
+        // duration of the looped animation (seconds) to keep it slow and gentle
+        const duration = 12;
+        const startTime = performance.now();
+
+        function drawBackground() {
+            // sky gradient
+            const grad = sctx.createLinearGradient(0,0,0,sh);
+            grad.addColorStop(0, '#001f3f');
+            grad.addColorStop(1, '#87CEEB');
+            sctx.fillStyle = grad;
+            sctx.fillRect(0,0,sw,sh);
+
+            // stars near top (subtle)
+            sctx.fillStyle = 'rgba(255,255,255,0.06)';
+            for (let i = 0; i < 10; i++) {
+                const sx = 8 + (i * 11) % (sw-16);
+                const sy = 6 + (i * 17) % 40;
+                sctx.fillRect(sx, sy, 1.5, 1.5);
+            }
+
+            // ground / pad
+            sctx.fillStyle = '#333';
+            sctx.fillRect(pad + canvasPath[0].x - 14 || (sw/2 - 14), groundY, 28, 6);
+        }
+
+        function drawPredictedPath() {
+            if (canvasPath.length < 2) return;
+            sctx.save();
+            sctx.setLineDash([4,6]);
+            sctx.strokeStyle = 'rgba(255,255,255,0.12)';
+            sctx.lineWidth = 2;
+            sctx.beginPath();
+            sctx.moveTo(canvasPath[0].x, canvasPath[0].y);
+            for (let i = 1; i < canvasPath.length; i++) sctx.lineTo(canvasPath[i].x, canvasPath[i].y);
+            sctx.stroke();
+            sctx.restore();
+        }
+
+        function drawRocket(cx, cy, vx, vy) {
+            // draw exhaust
+            const thrust = Math.max(0.15, 0.9 - (cy / sh));
+            sctx.beginPath();
+            sctx.fillStyle = `rgba(255,150,40,${0.6})`;
+            sctx.ellipse(cx - vx*0.06, cy + 12, 6, 10 + 8*thrust, Math.atan2(vy, vx) + Math.PI/2, 0, 2*Math.PI);
+            sctx.fill();
+
+            // Draw rotated rocket body
+            const angle = Math.atan2(vy, vx);
+            sctx.save();
+            sctx.translate(cx, cy);
+            sctx.rotate(angle);
+            // body
+            sctx.fillStyle = '#ddd';
+            sctx.fillRect(-6, -14, 12, 28);
+            // nose
+            sctx.beginPath(); sctx.moveTo(6, -12); sctx.lineTo(10, 0); sctx.lineTo(6, 12); sctx.closePath(); sctx.fillStyle = '#c00'; sctx.fill();
+            // window
+            sctx.fillStyle = '#88d'; sctx.beginPath(); sctx.arc(2, -4, 2, 0, 2*Math.PI); sctx.fill();
+            sctx.restore();
+        }
+
+        function animateSat(now) {
+            const elapsed = (now - startTime) / 1000;
+            const frac = (elapsed % duration) / duration; // 0..1 over duration
+
+            // map frac to physics time (slow down by mapping to totalTime)
+            const physT = frac * totalTime;
+            // compute physics position and velocity
+            const x = v0x * physT;
+            const y = v0y * physT - 0.5 * g * physT * physT;
+            let vx = v0x;
+            let vy = v0y - g * physT;
+
+            // map to canvas coords
+            const cx = pad + x * scaleX;
+            const cy = groundY - y * scaleY;
+
+            // redraw
+            sctx.clearRect(0,0,sw,sh);
+            drawBackground();
+            drawPredictedPath();
+
+            // if below ground, reset (loop will naturally wrap)
+            if (y < 0) {
+                // show rocket on pad briefly
+                drawRocket(pad + canvasPath[0].x, canvasPath[0].y, v0x, v0y);
+            } else {
+                drawRocket(cx, cy, vx, vy);
+            }
+
+            requestAnimationFrame(animateSat);
+        }
+
+        requestAnimationFrame(animateSat);
+    })();
+    </script>
+</body>
+</html>
